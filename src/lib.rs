@@ -27704,7 +27704,7 @@ mod tests {
         }
       "#,
       indoc! {r#"
-        :scope .foo {
+        :where(:scope) .foo {
           color: red;
         }
       "#},
@@ -27717,7 +27717,7 @@ mod tests {
         }
       "#,
       indoc! {r#"
-        :scope.foo {
+        :where(:scope).foo {
           color: red;
         }
       "#},
@@ -27730,7 +27730,7 @@ mod tests {
         }
       "#,
       indoc! {r#"
-        .foo:scope {
+        .foo:where(:scope) {
           color: red;
         }
       "#},
@@ -27743,10 +27743,29 @@ mod tests {
         }
       "#,
       indoc! {r#"
-        html:scope {
+        html:where(:scope) {
           color: red;
         }
       "#},
+    );
+
+    // :where() is not supported.
+    nesting_test_with_targets(
+      r#"
+        & .foo {
+          color: red;
+        }
+      "#,
+      indoc! {r#"
+        :scope .foo {
+          color: red;
+        }
+      "#},
+      Browsers {
+        chrome: Some(80 << 16),
+        ..Browsers::default()
+      }
+      .into(),
     );
 
     nesting_test(
@@ -30860,8 +30879,52 @@ mod tests {
         }
 
         @scope (.parent > .scope) to (.parent > .scope .limit) {
-          :scope .content {
+          :where(:scope) .content {
             color: #ff0;
+          }
+        }
+      "#},
+    );
+    // `&` has zero specificity in @scope, unlike `:scope`.
+    nesting_test(
+      r#"
+      @scope (.card) {
+        & {
+          color: red;
+        }
+
+        :scope {
+          color: green;
+        }
+      }
+      "#,
+      indoc! {r#"
+        @scope (.card) {
+          :where(:scope) {
+            color: red;
+          }
+
+          :scope {
+            color: green;
+          }
+        }
+      "#},
+    );
+    // The implicit `&` of a scoped rule nested in a style rule has zero specificity too.
+    nesting_test(
+      r#"
+      .foo {
+        @scope (.bar) {
+          .baz {
+            color: red;
+          }
+        }
+      }
+      "#,
+      indoc! {r#"
+        @scope (.bar) {
+          :where(:scope) .baz {
+            color: red;
           }
         }
       "#},

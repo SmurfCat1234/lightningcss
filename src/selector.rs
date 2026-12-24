@@ -1760,10 +1760,16 @@ where
       dest.write_char(')')
     }
   } else {
-    // If there is no context, we are at the root if nesting is supported. This is equivalent to :scope.
-    // Otherwise, if nesting is supported, serialize the nesting selector directly.
+    // If there is no context, we are at the root or inside @scope with no style rule in between. If nesting
+    // is not supported, compile to :where(:scope), which matches the same elements and also has zero specificity.
+    // https://drafts.csswg.org/css-cascade-6/#scope-effects
+    // Browsers without :where() get :scope. Otherwise, serialize the nesting selector directly.
     if should_compile!(dest.targets.current, Nesting) {
-      dest.write_str(":scope")
+      if should_compile!(dest.targets.current, IsSelector) {
+        dest.write_str(":scope")
+      } else {
+        dest.write_str(":where(:scope)")
+      }
     } else {
       dest.write_char('&')
     }
